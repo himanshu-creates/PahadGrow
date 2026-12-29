@@ -1,3 +1,4 @@
+import {samples,isSample,usePreview} from '../preview';
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router';
 import { ShoppingCart, Heart, Search, SlidersHorizontal, MapPin, Loader2 } from 'lucide-react';
@@ -11,8 +12,10 @@ export default function Marketplace() {
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [wishlist, setWishlist] = useState<string[]>([]);
-  const [products, setProducts] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(true);
+  const preview=usePreview();
+  const [live,setLive]=useState<Product[]>([]);
+  const [sort,setSort]=useState('');
+  const [savedOnly,setSavedOnly]=useState(false);
   const [cartLoading, setCartLoading] = useState<string | null>(null);
   const [toast, setToast] = useState('');
 
@@ -22,27 +25,23 @@ export default function Marketplace() {
     { id: 'honey', label: 'Honey' },
     { id: 'dairy', label: 'Dairy' },
     { id: 'herbs', label: 'Herbs' },
-    { id: 'crops', label: 'Crops' },
+    { id: 'crops', label: 'Crops' }, {id:'nuts',label:'Nuts'}, {id:'vegetables',label:'Vegetables'},
   ];
 
-  useEffect(() => {
-    fetchProducts();
-  }, [selectedCategory, searchQuery]);
-
-  const fetchProducts = async () => {
-    setLoading(true);
-    try {
-      const res = await getProducts({
-        category: selectedCategory === 'all' ? undefined : selectedCategory,
-        search: searchQuery || undefined,
-      });
-      setProducts(res.products);
-    } catch {
-      // fallback to empty
-    } finally {
-      setLoading(false);
-    }
-  };
+  useEffect(()=>{
+    let active=true;
+    getProducts({limit:100}).then(({products})=>{
+      if(active && Array.isArray(products)) setLive(products);
+    }).catch(()=>{ /* The sample collection remains available offline. */ });
+    return ()=>{active=false};
+  },[]);
+  const liked=(id:string)=>isSample(id)?!!preview.saved[id]:wishlist.includes(id);
+  const products=[...live,...samples].filter(p=>
+    (selectedCategory==='all'||p.category===selectedCategory) &&
+    (!savedOnly||liked(p.id)) &&
+    [p.name,p.sellerName,p.location,p.category,p.sellerVillage].join(' ').toLowerCase().includes(searchQuery.trim().toLowerCase())
+  );
+  if(sort) products.sort((a,b)=>sort==='low'?a.price-b.price:b.price-a.price);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -51,6 +50,7 @@ export default function Marketplace() {
 
   const handleAddToCart = async (productId: string, e: React.MouseEvent) => {
     e.preventDefault();
+    if(isSample(productId)) return preview.add(productId,1);
     if (!isLoggedIn()) { showToast('Please login to add to cart'); return; }
     setCartLoading(productId);
     try {
@@ -66,6 +66,7 @@ export default function Marketplace() {
   const handleWishlist = async (productId: string, e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    if(isSample(productId)){showToast(preview.toggle(productId)?'Saved':'Removed from saved');return;}
     if (!isLoggedIn()) { showToast('Please login to save items'); return; }
     try {
       const res = await toggleWishlist(productId);
@@ -108,10 +109,9 @@ export default function Marketplace() {
                 className="w-full pl-10 pr-4 py-3 bg-white border border-border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all"
               />
             </div>
-            <button className="px-6 py-3 bg-white border border-border rounded-lg text-foreground hover:bg-primary hover:text-white hover:border-primary transition-all flex items-center gap-2 font-medium">
-              <SlidersHorizontal size={18} />
-              <span>Filters</span>
-            </button>
+            <select aria-label="Sort by price" className="border border-border rounded-lg p-3" value={sort} onChange={e=>setSort(e.target.value)}><option value="">Featured</option><option value="low">Price: Low to high</option><option value="high">Price: High to low</option></select>
+            <button aria-pressed={savedOnly} onClick={()=>setSavedOnly(!savedOnly)} className="flex gap-2 items-center p-2"><Heart size={18} fill={savedOnly?'currentColor':'none'}/> {savedOnly?'Show all':'Saved'}</button>
+            {preview.panel}
           </div>
 
           <div className="flex flex-wrap gap-2 mt-4">
@@ -131,11 +131,7 @@ export default function Marketplace() {
           </div>
         </div>
 
-        {loading ? (
-          <div className="flex items-center justify-center py-20">
-            <Loader2 className="animate-spin text-primary" size={40} />
-          </div>
-        ) : products.length > 0 ? (
+        {products.length > 0 ? (
           <>
             <p className="text-sm text-muted-foreground mb-5 font-medium">
               Showing <span className="text-foreground font-semibold">{products.length}</span> products
@@ -147,7 +143,7 @@ export default function Marketplace() {
                   layout
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: i * 0.05 }}
+                  transition={{ delay: Math.min(i,4) * 0.04 }}
                 >
                   <Link
                     to={`/product/${product.id}`}
@@ -165,12 +161,12 @@ export default function Marketplace() {
                       >
                         <Heart
                           size={16}
-                          className={wishlist.includes(product.id) ? 'text-red-500 fill-red-500' : 'text-gray-400'}
+                          className={liked(product.id) ? 'text-red-500 fill-red-500' : 'text-gray-400'}
                         />
                       </button>
                       <div className="absolute bottom-3 left-3">
                         <span className="px-2 py-1 bg-white/90 backdrop-blur-sm text-primary text-xs font-semibold rounded-full capitalize">
-                          {product.category}
+                          {product.category}{isSample(product.id)&&' · Demo'}
                         </span>
                       </div>
                     </div>
@@ -180,8 +176,8 @@ export default function Marketplace() {
                         {product.name}
                       </h3>
                       <div className="flex items-center gap-1.5 mb-2">
-                        <Rating rating={Math.round(product.rating)} size="sm" />
-                        <span className="text-xs text-muted-foreground">({product.rating}) · {product.reviewCount} reviews</span>
+                        {isSample(product.id)?<span className="text-sm text-primary">In stock · {product.stock} available</span>:<><Rating rating={Math.round(product.rating)} size="sm" />
+                        <span className="text-xs text-muted-foreground">({product.rating}) · {product.reviewCount} reviews</span></>}
                       </div>
                       <div className="flex items-center gap-1 text-xs text-muted-foreground mb-3">
                         <MapPin size={12} />
@@ -196,11 +192,11 @@ export default function Marketplace() {
                         </div>
                         <button
                           onClick={(e) => handleAddToCart(product.id, e)}
-                          disabled={cartLoading === product.id}
+                          disabled={cartLoading === product.id || product.stock===0}
                           className="flex items-center gap-1.5 px-3 py-2 bg-primary text-white rounded-lg text-xs font-medium hover:bg-green-800 transition-colors disabled:opacity-60"
                         >
                           {cartLoading === product.id ? <Loader2 size={12} className="animate-spin" /> : <ShoppingCart size={14} />}
-                          Add to Cart
+                          {product.stock===0?'Sold out':'Add to Cart'}
                         </button>
                       </div>
                     </div>
@@ -216,7 +212,7 @@ export default function Marketplace() {
               <h3 className="text-xl font-bold text-foreground mb-2">No Products Found</h3>
               <p className="text-muted-foreground mb-5">Try adjusting your search or category filter.</p>
               <button
-                onClick={() => { setSearchQuery(''); setSelectedCategory('all'); }}
+                onClick={() => { setSearchQuery(''); setSelectedCategory('all'); setSavedOnly(false); }}
                 className="px-6 py-2.5 bg-primary text-white rounded-lg hover:bg-green-800 transition-colors font-medium"
               >
                 Clear Filters

@@ -1,3 +1,4 @@
+import {samples} from '../preview';
 import { Link, useNavigate } from 'react-router';
 import { ArrowRight, ShoppingBag, BookOpen, MapPin, Users, Search, TrendingUp, Package, DollarSign, Filter } from 'lucide-react';
 import { useState, useEffect } from 'react';
@@ -179,26 +180,10 @@ export default function Landing() {
   ];
 
   const allContent = [
-    // Fruits
-    { id: 1, type: 'fruits', name: 'Organic Apples', category: 'Fruits', location: 'Almora', price: '₹120/kg', image: 'https://images.unsplash.com/photo-1560806887-1e4cd0b6cbd6?w=400', seller: 'Ramesh Negi', description: 'Premium quality organic apples from Mukteshwar' },
-    { id: 2, type: 'fruits', name: 'Kafal (Box Myrtle)', category: 'Fruits', location: 'Nainital', price: '₹600/kg', image: 'https://images.unsplash.com/photo-1464454709131-ffd692591ee5?w=400', seller: 'Sunita Bisht', description: 'Rare Himalayan berry with medicinal properties' },
-    { id: 3, type: 'fruits', name: 'Plums', category: 'Fruits', location: 'Almora', price: '₹80/kg', image: 'https://images.unsplash.com/photo-1629828874514-a4c3e91c2c0e?w=400', seller: 'Vijay Singh', description: 'Fresh mountain plums' },
-    { id: 4, type: 'fruits', name: 'Apricots', category: 'Fruits', location: 'Pithoragarh', price: '₹200/kg', image: 'https://images.unsplash.com/photo-1623074716186-fee2996dc8ee?w=400', seller: 'Maya Rawat', description: 'Sweet and juicy apricots' },
-    
-    // Honey
-    { id: 5, type: 'honey', name: 'Mountain Honey', category: 'Honey', location: 'Chamoli', price: '₹800/kg', image: 'https://images.unsplash.com/photo-1448062885262-aa6670248b0e?w=400', seller: 'Dinesh Kumar', description: 'Pure wild honey from Himalayan forests' },
-    { id: 6, type: 'honey', name: 'Buransh Honey', category: 'Honey', location: 'Rudraprayag', price: '₹1000/kg', image: 'https://images.unsplash.com/photo-1587049352846-4a222e784acc?w=400', seller: 'Rekha Bisht', description: 'Special honey from Rhododendron flowers' },
-    { id: 7, type: 'honey', name: 'Organic Forest Honey', category: 'Honey', location: 'Almora', price: '₹700/kg', image: 'https://images.unsplash.com/photo-1516824711722-5fc8f361b7c7?w=400', seller: 'Harish Negi', description: 'Wild forest honey with natural flavor' },
-    
-    // Land
+    ...samples.map(p=>({id:p.id,type:p.category,name:p.name,category:p.category+' · Demo',location:p.location,price:'₹'+p.price+'/'+p.unit,image:p.images[0],seller:p.sellerName,description:p.description})),
     { id: 8, type: 'land', name: '2 Acre Farmland', category: 'Land', location: 'Nainital', price: '₹5000/month', image: 'https://images.unsplash.com/photo-1625246333195-78d9c38ad449?w=400', seller: 'Prakash Singh', description: 'Fertile farmland with water facility' },
     { id: 9, type: 'land', name: '5 Acre Terraced Land', category: 'Land', location: 'Almora', price: '₹8000/month', image: 'https://images.unsplash.com/photo-1523348837708-15d4a09cfac2?w=400', seller: 'Suman Rawat', description: 'Perfect for organic farming' },
     { id: 10, type: 'land', name: '1 Acre Valley Land', category: 'Land', location: 'Chamoli', price: '₹4000/month', image: 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=400', seller: 'Mohan Bisht', description: 'Beautiful valley land with mountain view' },
-    
-    // Herbs
-    { id: 11, type: 'herbs', name: 'Himalayan Herbs Mix', category: 'Herbs', location: 'Pithoragarh', price: '₹400/kg', image: 'https://images.unsplash.com/photo-1609156842543-f56a67b578e8?w=400', seller: 'Anita Negi', description: 'Medicinal herbs from high altitudes' },
-    { id: 12, type: 'herbs', name: 'Buransh Flowers', category: 'Herbs', location: 'Rudraprayag', price: '₹350/kg', image: 'https://images.unsplash.com/photo-1490750967868-88aa4486c946?w=400', seller: 'Krishna Kumar', description: 'Dried Rhododendron flowers for beverages' },
-    { id: 13, type: 'herbs', name: 'Neem Leaves', category: 'Herbs', location: 'Almora', price: '₹150/kg', image: 'https://images.unsplash.com/photo-1622042914579-f5d10cf8ea4d?w=400', seller: 'Radha Singh', description: 'Organic neem leaves with medicinal value' },
   ];
 
   // Filter logic
@@ -323,13 +308,13 @@ export default function Landing() {
       </section>
 
       {/* Filtered Results Section */}
-      {(searchQuery || selectedFilter !== 'all') && (
+      {(
         <section className="py-12 bg-gradient-to-br from-primary/5 to-secondary/5">
           <div className="container mx-auto px-4">
             <div className="flex items-center justify-between mb-8">
               <div>
                 <h3 className="text-2xl font-bold text-foreground">
-                  {filteredContent.length} Results Found
+                  {searchQuery || selectedFilter!=='all'?filteredContent.length+' results':'From the hills of Uttarakhand'}
                 </h3>
                 <p className="text-muted-foreground">
                   {searchQuery && `Searching for "${searchQuery}"`}
@@ -337,6 +322,7 @@ export default function Landing() {
                   {selectedFilter !== 'all' && `${filters.find(f => f.id === selectedFilter)?.label}`}
                 </p>
               </div>
+              {!searchQuery && selectedFilter==='all' && <Link to="/marketplace" className="text-primary font-semibold">View all products →</Link>}
               {(searchQuery || selectedFilter !== 'all') && (
                 <button
                   onClick={() => {
@@ -355,7 +341,7 @@ export default function Landing() {
                 layout
                 className="grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
               >
-                {filteredContent.map((item, index) => (
+                {(searchQuery || selectedFilter!=='all'?filteredContent:filteredContent.slice(0,4)).map((item, index) => (
                   <motion.div
                     key={item.id}
                     layout
@@ -397,9 +383,7 @@ export default function Landing() {
                       </div>
                       <div className="flex items-center justify-between pt-3 border-t border-border">
                         <span className="text-xl font-bold text-primary">{item.price}</span>
-                        <button className="px-4 py-2 bg-primary text-white rounded-lg text-sm font-semibold hover:bg-[#2E7D32] hover:shadow-lg transition-all">
-                          View Details
-                        </button>
+                        <Link to={item.type==='land'?'/land-rental':'/product/'+item.id} className="px-4 py-2 bg-primary text-white rounded-lg text-sm font-semibold">View Details</Link>
                       </div>
                     </div>
                   </motion.div>

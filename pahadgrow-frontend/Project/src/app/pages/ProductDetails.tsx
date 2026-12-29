@@ -1,3 +1,4 @@
+import {samples,isSample,usePreview} from '../preview';
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router';
 import { ShoppingCart, Heart, MapPin, ThumbsUp, MessageCircle, Loader2, Star } from 'lucide-react';
@@ -7,6 +8,7 @@ import { Rating } from '../components/Rating';
 import { getProduct, addToCart, toggleWishlist, addReview, isLoggedIn, Product, Review } from '../../api';
 
 export default function ProductDetails() {
+  const preview=usePreview();
   const { id } = useParams<{ id: string }>();
   const [product, setProduct] = useState<Product | null>(null);
   const [reviews, setReviews] = useState<Review[]>([]);
@@ -23,6 +25,9 @@ export default function ProductDetails() {
   const [reviewLoading, setReviewLoading] = useState(false);
 
   useEffect(() => {
+    window.scrollTo(0,0);
+    const sample=samples.find(p=>p.id===id);
+    if(sample){setProduct(sample);setLoading(false);setWishlisted(!!preview.saved[sample.id]);setQuantity(1);setSelectedImage(0);setReviews([]);return;}
     if (id) fetchProduct();
   }, [id]);
 
@@ -45,6 +50,7 @@ export default function ProductDetails() {
   };
 
   const handleAddToCart = async () => {
+    if(product && isSample(product.id)) return preview.add(product.id,quantity);
     if (!isLoggedIn()) { showToast('Please login to add to cart'); return; }
     setCartLoading(true);
     try {
@@ -58,6 +64,7 @@ export default function ProductDetails() {
   };
 
   const handleWishlist = async () => {
+    if(product && isSample(product.id)){setWishlisted(preview.toggle(product.id));return;}
     if (!isLoggedIn()) { showToast('Please login'); return; }
     try {
       const res = await toggleWishlist(product!.id);
@@ -160,8 +167,8 @@ export default function ProductDetails() {
               <h1 className="text-3xl font-bold text-foreground mb-2">{product.name}</h1>
 
               <div className="flex items-center gap-3 mb-4">
-                <Rating rating={Math.round(product.rating)} size="md" />
-                <span className="text-muted-foreground">({reviews.length} reviews)</span>
+                {isSample(product.id)?preview.panel:<><Rating rating={Math.round(product.rating)} size="md" />
+                <span className="text-muted-foreground">({reviews.length} reviews)</span></>}
               </div>
 
               <div className="flex items-baseline gap-3 mb-4">
@@ -226,14 +233,14 @@ export default function ProductDetails() {
                 </motion.button>
               </div>
 
-              <motion.button
+              {isSample(product.id)?<Link className="block text-center text-primary py-3" to="/marketplace">Continue shopping</Link>:(<motion.button
                 whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}
                 onClick={handleAddToCart}
                 disabled={cartLoading || product.stock === 0}
                 className="w-full px-6 py-3 bg-secondary text-white rounded-lg hover:bg-secondary/90 transition-colors font-medium shadow-md disabled:opacity-60"
               >
                 Buy Now
-              </motion.button>
+              </motion.button>)}
             </div>
 
             {/* Seller Info */}
@@ -270,7 +277,7 @@ export default function ProductDetails() {
         </div>
 
         {/* Write Review */}
-        {isLoggedIn() && (
+        {!isSample(product.id) && isLoggedIn() && (
           <div className="bg-white rounded-xl p-6 shadow-lg border border-border mb-8">
             <h2 className="text-xl font-semibold mb-4">Write a Review</h2>
             <form onSubmit={handleReviewSubmit} className="space-y-4">
@@ -311,7 +318,7 @@ export default function ProductDetails() {
         <div className="bg-white rounded-xl p-6 shadow-lg border border-border">
           <h2 className="text-2xl font-semibold mb-6">Reviews ({reviews.length})</h2>
           {reviews.length === 0 ? (
-            <p className="text-muted-foreground text-center py-8">No reviews yet. Be the first to review!</p>
+            <p className="text-muted-foreground text-center py-8">No reviews yet.</p>
           ) : (
             <div className="space-y-6">
               {reviews.map((review, index) => (
