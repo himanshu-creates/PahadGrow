@@ -1,3 +1,13 @@
+import {samples} from '../preview';
+const guides=[
+ ['Fruits','Packing apples for a hill road journey','apple','Sort the fruit by size and set aside bruised apples.','Line a shallow crate and separate each layer with clean trays.','Close the lid without pressing the top layer. Mark the orchard and packing date.'],
+ ['Herbs','Harvesting mint for a market stall','mint','Pick in the cool of the morning after dew dries.','Cut above a pair of leaves so the plant can branch again.','Keep stems shaded and group them into equal bunches before weighing.'],
+ ['Organic Farming','Keeping terrace soil covered','tomato','Remove weeds before they set seed.','Spread a loose layer of clean straw over bare soil, leaving space around stems.','Check beneath the straw after rain and thin the layer if water pools.'],
+ ['Honey & Bees','Keeping a flowering calendar','honey','Record the date when the first flowers open near the apiary.','Note the crop, weather and bee visits at the same time each week.','Compare seasons to identify gaps between blooms.'],
+ ['Irrigation','Checking a drip line on a slope','berry','Place identical cups under emitters at the top, middle and foot of the bed.','Run the line for ten minutes and compare the levels.','Check for blocked emitters and kinks before changing the watering schedule.'],
+ ['Pest Control','A simple orchard inspection log','pear','Walk the same route each week.','Check both sides of leaves and photograph unfamiliar damage.','Record how many trees are affected and share the notes with a local horticulture advisor.'],
+ ['Other','Pricing a bag of rice','rice','Add milling, transport and packaging costs to the grain cost.','Divide by the weight available for sale.','Compare the cost per kilo with the selling price before offering a discount.']
+];
 import { useState, useRef, useEffect } from 'react';
 import {
   Search, Play, Lock, Clock, Eye, Upload, Star,
@@ -655,17 +665,21 @@ export default function Knowledge() {
 
   const showToast = (msg: string) => { setToast(msg); setTimeout(() => setToast(''), 3000); };
 
-  const loadVideos = async () => {
+  const visibleGuides=guides.filter(g=>(selectedCategory==='All'||selectedCategory===g[0])&&g.join(' ').toLowerCase().includes(search.trim().toLowerCase()));
+  const version=useRef(0);
+  const loadVideos=async()=>{
+    const current=++version.current;
     setLoading(true);
-    const params = new URLSearchParams();
-    if (selectedCategory !== 'All') params.set('category', selectedCategory);
-    if (search) params.set('search', search);
-    const data = await apiGet(`/knowledge?${params}`);
-    if (data.success) setVideos(data.videos || []);
-    setLoading(false);
+    const params=new URLSearchParams();
+    if(selectedCategory!=='All')params.set('category',selectedCategory);
+    if(search)params.set('search',search);
+    try {
+      const data=await apiGet('/knowledge?'+params);
+      if(current===version.current)setVideos(Array.isArray(data.videos)?data.videos:[]);
+    }catch{if(current===version.current)setVideos([])}
+    finally{if(current===version.current)setLoading(false)}
   };
-
-  useEffect(() => { loadVideos(); }, [selectedCategory, search]);
+  useEffect(()=>{const timer=setTimeout(loadVideos,200);return ()=>{clearTimeout(timer);version.current++}},[selectedCategory,search]);
 
   const freeCount  = videos.filter(v => !v.isPaid).length;
   const paidCount  = videos.filter(v => v.isPaid).length;
@@ -714,12 +728,8 @@ export default function Knowledge() {
           <div className="flex flex-col md:flex-row items-center justify-between gap-6">
             <div>
               <h2 className="text-2xl font-bold mb-2">{t('knowledge.shareKnowledge') || 'Share Your Knowledge'}</h2>
-              <p className="opacity-90">Upload videos, help fellow farmers, and earn from paid content</p>
-              <div className="flex flex-wrap gap-4 mt-3 text-sm opacity-80">
-                <span>✅ Upload your own videos</span>
-                <span>✅ Charge for premium content</span>
-                <span>✅ Build your farming brand</span>
-              </div>
+              <p className="opacity-90">Read practical field guides or share a farming video.</p>
+              
             </div>
             <button
               onClick={() => {
@@ -734,28 +744,12 @@ export default function Knowledge() {
           </div>
         </div>
 
-        {/* Stats */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-          {[
-            { label: 'Total Videos', value: String(videos.length), icon: '🎬' },
-            { label: 'Free Videos',  value: String(freeCount),     icon: '🆓' },
-            { label: 'Premium',      value: String(paidCount),     icon: '⭐' },
-            { label: 'Total Views',  value: totalViews > 1000 ? `${(totalViews/1000).toFixed(1)}K` : String(totalViews), icon: '👁️' },
-          ].map((s, i) => (
-            <div key={i} className="bg-white rounded-xl border border-border p-4 text-center">
-              <div className="text-2xl mb-1">{s.icon}</div>
-              <div className="text-xl font-bold text-primary">{s.value}</div>
-              <div className="text-xs text-muted-foreground">{s.label}</div>
-            </div>
-          ))}
-        </div>
 
-        {/* Search + Filters */}
         <div className="bg-white rounded-xl shadow-sm border border-border p-4 mb-6">
           <div className="relative mb-4">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={20} />
             <input
-              type="text" placeholder="Search videos, topics, farmers..."
+              type="text" placeholder="Search guides, videos or topics"
               value={search} onChange={e => setSearch(e.target.value)}
               className="w-full pl-10 pr-4 py-3 border border-border rounded-xl focus:ring-2 focus:ring-primary outline-none"
             />
@@ -772,23 +766,20 @@ export default function Knowledge() {
           </div>
         </div>
 
-        {/* Videos Grid */}
-        {loading ? (
-          <div className="flex justify-center items-center py-20">
-            <Loader2 size={36} className="animate-spin text-primary" />
-          </div>
-        ) : videos.length === 0 ? (
-          <div className="text-center py-20">
-            <VideoIcon size={48} className="text-muted-foreground mx-auto mb-3 opacity-40" />
-            <p className="text-muted-foreground text-lg mb-2">No videos found</p>
-            <p className="text-sm text-muted-foreground">Be the first to share your farming knowledge!</p>
-            <button
-              onClick={() => { if (!isLoggedIn()) { showToast('Please login first'); return; } setShowUpload(true); }}
-              className="mt-4 px-6 py-2.5 bg-primary text-white rounded-xl hover:bg-green-800 transition-colors font-medium"
-            >
-              Upload First Video
-            </button>
-          </div>
+        {visibleGuides.length>0 && <section className="mb-8">
+          <h2 className="text-2xl font-semibold mb-4">Field guides</h2>
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5 items-start">
+          {visibleGuides.map(([category,title,slug,...steps])=><details key={title} className="bg-white border border-border rounded-2xl shadow-sm overflow-hidden">
+            <summary className="list-none cursor-pointer">
+              <img src={samples.find(p=>p.id==='sample-'+slug)?.images[0]} alt="" className="h-44 w-full object-cover"/>
+              <div className="p-5"><span className="text-xs font-semibold text-green-700">{category} · 3 steps</span>
+              <h3 className="text-lg font-semibold mt-2 mb-3">{title}</h3><span className="text-sm text-green-700">Read guide ↕</span></div>
+            </summary>
+            <ol className="list-decimal pl-9 pr-5 pb-5 space-y-3 text-sm leading-relaxed">{steps.map(step=><li key={step}>{step}</li>)}</ol>
+          </details>)}
+          </div></section>}
+        {loading ? (visibleGuides.length?null:<p>Checking for videos…</p>) : videos.length === 0 ? (
+          visibleGuides.length?null:<div className="text-center py-12">No matches here. <button className="underline text-primary" onClick={()=>{setSearch('');setSelectedCategory('All')}}>Show all guides</button></div>
         ) : (
           <div className="grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
             {videos.map((video, i) => (

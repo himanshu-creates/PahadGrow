@@ -28,11 +28,11 @@ async function publicRequest<T>(
   try {
     res = await fetch(url, { ...options, headers });
   } catch {
-    throw new Error('Backend se connection nahi ho raha. Kya backend port 4000 pe chal raha hai?');
+    throw new Error('Unable to connect. Check your connection and try again.');
   }
   const contentType = res.headers.get('content-type') || '';
   if (!contentType.includes('application/json')) {
-    throw new Error(`Server ne JSON nahi bheja (status ${res.status}). Check karo: ${url}`);
+    throw new Error('Service temporarily unavailable. Please try again later.');
   }
   const data = await res.json();
   if (!res.ok) throw new Error(data.message || `HTTP ${res.status}`);
@@ -45,7 +45,7 @@ async function request<T>(
   options: RequestInit = {}
 ): Promise<T> {
   const token = getToken();
-  if (!token) throw new Error('Login karein pehle — koi token nahi mila.');
+  if (!token) throw new Error('Please sign in to continue.');
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     ...(options.headers as Record<string, string>),
@@ -56,11 +56,11 @@ async function request<T>(
   try {
     res = await fetch(url, { ...options, headers });
   } catch {
-    throw new Error('Backend se connection nahi ho raha. Kya backend port 4000 pe chal raha hai?');
+    throw new Error('Unable to connect. Check your connection and try again.');
   }
   const contentType = res.headers.get('content-type') || '';
   if (!contentType.includes('application/json')) {
-    throw new Error(`Server ne JSON nahi bheja (status ${res.status}). Check karo: ${url}`);
+    throw new Error('Service temporarily unavailable. Please try again later.');
   }
   const data = await res.json();
   if (!res.ok) throw new Error(data.message || `HTTP ${res.status}`);

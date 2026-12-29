@@ -39,10 +39,13 @@ export default function Signup() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    if(name.trim().length<2){setError('Enter your full name.');return}
+    const mobile=phone.replace(/[\s-]/g,'').replace(/^\+91/,'');
+    if(mobile&&!/^[6-9]\d{9}$/.test(mobile)){setError('Enter a 10-digit Indian mobile number or leave it blank.');return}
     if (password.length < 6) { setError('Password must be at least 6 characters long'); return; }
     setLoading(true);
     try {
-      const data = await register({ name, email, password, phone, role });
+      const data = await register({name:name.trim(),email:email.trim(),password,phone:mobile,role});
       setToken(data.token); setUser(data.user); navigateByRole(data.user.role);
     } catch (err: any) {
       setError(err.message || 'Signup failed. Please try again.');
@@ -149,7 +152,7 @@ export default function Signup() {
             <h1 className="font-display text-4xl font-light text-[#f5e6c0] leading-tight">
               Create <em>Account</em>
             </h1>
-            <p className="text-[#4a7a5a] text-xs tracking-wide mt-2">Join the hills farming community</p>
+            <p className="text-[#a8cfb3] text-xs tracking-wide mt-2">Join the Uttarakhand farming community</p>
           </div>
 
           {/* Error */}
@@ -165,20 +168,21 @@ export default function Signup() {
             </motion.div>
           )}
 
-          {/* Google */}
+          {import.meta.env.VITE_GOOGLE_CLIENT_ID && <>
           <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}
             className="google-wrap flex justify-center mb-5">
             <GoogleLogin onSuccess={handleGoogleSuccess} onError={handleGoogleError}
-              useOneTap={false} shape="rectangular" size="large" width="368" text="signup_with" />
+              useOneTap={false} shape="rectangular" size="large" width="260" text="signup_with" />
           </motion.div>
 
           {/* Divider */}
           <div className="relative flex items-center mb-6">
             <div className="flex-1 h-px divider-line" />
-            <span className="px-4 text-[#4a7a5a] text-xs tracking-widest uppercase">or continue with email</span>
+            <span className="px-4 text-[#a8cfb3] text-xs tracking-widest uppercase">or continue with email</span>
             <div className="flex-1 h-px divider-line" />
           </div>
 
+          </>}
           <form onSubmit={handleSubmit} className="space-y-4">
 
             {/* Role Selector */}
@@ -204,8 +208,8 @@ export default function Signup() {
             <div>
               <label className="block text-[#8fbe9a] text-xs tracking-[0.15em] uppercase mb-2">Full Name</label>
               <div className="relative">
-                <User className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#4a7a5a]" size={16} />
-                <input type="text" value={name} onChange={e => setName(e.target.value)}
+                <User className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#a8cfb3]" size={16} />
+                <input type="text" aria-label="Full name" autoComplete="name" value={name} onChange={e => setName(e.target.value)}
                   placeholder="Your full name" required
                   className={`${inputClass} luxury-input`} />
               </div>
@@ -215,8 +219,8 @@ export default function Signup() {
             <div>
               <label className="block text-[#8fbe9a] text-xs tracking-[0.15em] uppercase mb-2">Email Address</label>
               <div className="relative">
-                <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#4a7a5a]" size={16} />
-                <input type="email" value={email} onChange={e => setEmail(e.target.value)}
+                <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#a8cfb3]" size={16} />
+                <input aria-label="Email" autoComplete="email" type="email" value={email} onChange={e => setEmail(e.target.value)}
                   placeholder="you@example.com" required
                   className={`${inputClass} luxury-input`} />
               </div>
@@ -228,8 +232,8 @@ export default function Signup() {
                 Phone <span className="text-[#3a5a4a] normal-case tracking-normal">— optional</span>
               </label>
               <div className="relative">
-                <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#4a7a5a]" size={16} />
-                <input type="tel" value={phone} onChange={e => setPhone(e.target.value)}
+                <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#a8cfb3]" size={16} />
+                <input aria-label="Mobile number" autoComplete="tel" type="tel" value={phone} onChange={e => setPhone(e.target.value)}
                   placeholder="+91 98765 43210"
                   className={`${inputClass} luxury-input`} />
               </div>
@@ -239,13 +243,13 @@ export default function Signup() {
             <div>
               <label className="block text-[#8fbe9a] text-xs tracking-[0.15em] uppercase mb-2">Password</label>
               <div className="relative">
-                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#4a7a5a]" size={16} />
-                <input type={showPassword ? 'text' : 'password'} value={password}
+                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#a8cfb3]" size={16} />
+                <input aria-label="Password" type={showPassword ? 'text' : 'password'} autoComplete="new-password" value={password}
                   onChange={e => setPassword(e.target.value)}
                   placeholder="Minimum 6 characters" required minLength={6}
                   className={`${inputClass} luxury-input pr-11`} />
-                <button type="button" onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#4a7a5a] hover:text-[#c9a84c] transition-colors">
+                <button type="button" aria-label={showPassword?'Hide password':'Show password'} onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#a8cfb3] hover:text-[#c9a84c] transition-colors">
                   {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
                 </button>
               </div>
@@ -258,10 +262,10 @@ export default function Signup() {
                 <><div className="w-4 h-4 border-2 border-[#031a0f]/30 border-t-[#031a0f] rounded-full animate-spin" /> Creating account...</>
               ) : 'Create Account'}
             </button>
-          </form>
+          </form><Link to="/marketplace" className="block text-center text-sm font-semibold py-3 mt-2 text-green-100">Continue as guest →</Link>
 
           {/* Login link */}
-          <p className="text-center text-xs text-[#4a7a5a] mt-6">
+          <p className="text-center text-xs text-[#a8cfb3] mt-6">
             Already have an account?{' '}
             <Link to="/login" className="text-[#c9a84c] hover:text-[#e8d5a3] transition-colors font-medium">
               Sign in

@@ -40,6 +40,8 @@ const PLANS = [
 ];
 
 export default function Subscription() {
+  const [count,setCount]=useState(6);
+  const recommended=count<=5?'Free':count<=25?'Starter':'Professional';
   const navigate = useNavigate();
   const user = getCurrentUser();
   const loggedIn = isLoggedIn();
@@ -77,7 +79,7 @@ export default function Subscription() {
       description: `${plan.name} Plan — ${plan.period}`,
       handler: (response: any) => {
         setSuccess(plan.name);
-        showToast(`${plan.name} plan activated! Payment ID: ${response.razorpay_payment_id}`);
+        showToast(`${plan.name} test checkout complete. Payment ID: ${response.razorpay_payment_id}`);
         setLoading(null);
       },
       prefill: { name: user?.name || '', email: user?.email || '', contact: user?.phone || '' },
@@ -107,21 +109,26 @@ export default function Subscription() {
         <div className="text-center mb-12">
           <h1 className="text-4xl font-bold text-foreground mb-4">Choose Your Plan</h1>
           <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-            Select the perfect plan to grow your business. Upgrade or downgrade anytime.
+            Choose a plan based on how many products you sell.
           </p>
         </div>
 
+        <div className="max-w-xl mx-auto rounded-2xl p-5 mb-10 bg-green-50 border border-green-100">
+          <label className="flex justify-between gap-2 font-medium" htmlFor="listings">Products to list <strong>{count===50?'50+':count}</strong></label>
+          <input className="w-full my-3 accent-green-700" type="range" min="1" max="50" value={count} id="listings" onChange={e=>setCount(Number(e.target.value))}/>
+          <p aria-live="polite" className="text-green-800 text-sm">{recommended} covers your listings · {PLANS.find(p=>p.name===recommended)?.price} per month</p>
+        </div>
         <div className="grid md:grid-cols-3 gap-8 max-w-6xl mx-auto">
           {PLANS.map((plan, index) => (
             <div
               key={index}
               className={`bg-white rounded-2xl shadow-lg border-2 transition-all hover:shadow-xl hover:-translate-y-1 ${
-                plan.recommended ? 'border-primary relative' : 'border-border'
+                plan.name===recommended ? 'border-primary relative' : 'border-border'
               }`}
             >
-              {plan.recommended && (
+              {plan.name===recommended && (
                 <div className="absolute -top-4 left-1/2 -translate-x-1/2 px-4 py-1 bg-green-700 text-white rounded-full text-sm font-medium">
-                  Most Popular
+                  Best fit
                 </div>
               )}
               <div className="p-8">
@@ -150,20 +157,20 @@ export default function Subscription() {
                 </div>
                 {success === plan.name ? (
                   <div className="w-full py-3 rounded-lg font-medium bg-green-50 text-green-700 border border-green-200 flex items-center justify-center gap-2">
-                    <CheckCircle size={16} /> Activated
+                    <CheckCircle size={16} /> Test completed
                   </div>
                 ) : (
                   <button
                     onClick={() => handleSubscribe(plan)}
                     disabled={loading === plan.name}
                     className={`w-full py-3 rounded-lg font-medium transition-all shadow-sm hover:shadow-md disabled:opacity-60 flex items-center justify-center gap-2 ${
-                      plan.recommended
+                      plan.name===recommended
                         ? 'bg-primary text-primary-foreground hover:bg-green-800'
                         : 'bg-white border border-gray-300 text-gray-700 hover:bg-green-700 hover:text-white hover:border-green-700'
                     }`}
                   >
                     {loading === plan.name && <Loader2 size={15} className="animate-spin" />}
-                    {plan.amount === 0 ? 'Get Started' : 'Subscribe Now'}
+                    {plan.amount === 0 ? 'Get Started' : loggedIn?'Try test checkout':'Sign in to continue'}
                   </button>
                 )}
               </div>
@@ -172,21 +179,18 @@ export default function Subscription() {
         </div>
 
         <p className="text-center text-xs text-muted-foreground mt-6">
-          🔒 Test mode — use card <span className="font-mono">4111 1111 1111 1111</span>, any CVV, any future date.
+          Test checkout only. No live subscription is activated.
         </p>
 
         <div className="max-w-3xl mx-auto mt-16">
           <h2 className="text-3xl font-bold text-center mb-8">Frequently Asked Questions</h2>
           <div className="space-y-4">
             {[
-              { q: 'Can I change my plan later?', a: 'Yes, you can upgrade or downgrade at any time. Changes reflect in your next billing cycle.' },
-              { q: 'What payment methods do you accept?', a: 'We accept UPI, credit/debit cards, net banking, and digital wallets via Razorpay.' },
-              { q: 'Is there a refund policy?', a: "Yes, we offer a 7-day money-back guarantee if you're not satisfied with our service." },
+              {q:'Which plan fits a small farm?',a:'Start with Free for up to five products. Starter supports up to 25.'},
+              {q:'Do I need a plan to browse?',a:'You can browse the marketplace and read field guides as a guest.'},
+              {q:'Will I be charged?',a:'This preview uses a test checkout. Use test details only.'},
             ].map((faq, i) => (
-              <div key={i} className="bg-white rounded-xl p-6 shadow-sm border border-border">
-                <h3 className="font-semibold text-lg mb-2">{faq.q}</h3>
-                <p className="text-muted-foreground">{faq.a}</p>
-              </div>
+              <details key={i} className="bg-white rounded-xl p-5 border border-border"><summary className="font-semibold cursor-pointer">{faq.q}</summary><p className="mt-3 text-muted-foreground">{faq.a}</p></details>
             ))}
           </div>
         </div>

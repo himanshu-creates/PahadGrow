@@ -1,3 +1,13 @@
+const threads=[
+ ['farming','How do you pack apples for the ride down to Haldwani?','Fruit from the bottom layer gets bruised on the bends. What works for smaller loads?','Try shallow crates with dividers. Weigh one packed crate before deciding how many layers to use.'],
+ ['weather','How do you plan harvests around rain?','We have two plots at different elevations and the forecasts often differ.','Keep a separate rain log for each field and compare it with the local forecast.'],
+ ['market','What goes into the price of a honey jar?','I have the cost of honey and jars. Which other costs should I track?','Include labels, packing time, delivery and a small allowance for breakage.'],
+ ['seeds','How do you organise seed packets between seasons?','I want to keep the varieties from each terrace separate.','Label each packet with the variety, plot and collection date. Keep a matching page in your notebook.'],
+ ['equipment','Is sharing a tiller practical for three farms?','Our planting dates overlap by about a week.','Agree on a booking calendar first. Record fuel and hours for each plot so you can split expenses.']
+];
+function localReplies(id:string):Reply[]{
+  try{return JSON.parse(sessionStorage.getItem(id)||'[]')}catch{return []}
+}
 import { useState, useEffect, useRef } from 'react';
 import {
   MessageSquare, ThumbsUp, MessageCircle, Plus, Loader2, Tag,
@@ -294,7 +304,12 @@ function ReplyPanel({ postId, isLoggedIn, onReplyAdded, toast }: ReplyPanelProps
     fetchReplies();
   }, [postId]);
 
+  const demo=postId.startsWith('thread-');
   const fetchReplies = async () => {
+    if(demo){
+      setReplies([{_id:postId,authorId:'guide',authorName:'Field notes · Demo',content:threads[Number(postId.slice(7))][3],createdAt:new Date(Date.now()-3600000).toISOString()},...localReplies(postId)]);
+      setLoading(false);return;
+    }
     setLoading(true);
     try {
       const token = localStorage.getItem('pg_token');
@@ -312,6 +327,11 @@ function ReplyPanel({ postId, isLoggedIn, onReplyAdded, toast }: ReplyPanelProps
 
   const sendReply = async () => {
     if (!replyText.trim()) return;
+    if(demo){
+      const reply={_id:String(Date.now()),authorId:'local',authorName:'You · Preview',content:replyText.trim(),createdAt:new Date().toISOString()};
+      sessionStorage.setItem(postId,JSON.stringify([...localReplies(postId),reply]));
+      setReplies(old=>[...old,reply]);setReplyText('');onReplyAdded();return;
+    }
     if (!isLoggedIn) { toast('Please login to reply'); return; }
     setSending(true);
     try {
@@ -379,13 +399,13 @@ function ReplyPanel({ postId, isLoggedIn, onReplyAdded, toast }: ReplyPanelProps
         )}
 
         {/* Reply input */}
-        {isLoggedIn ? (
+        {(isLoggedIn||demo) ? (
           <div className="flex gap-2 items-end">
             <textarea
               value={replyText}
               onChange={e => setReplyText(e.target.value)}
               onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendReply(); } }}
-              placeholder="Write a reply… (Enter to send)"
+              placeholder={demo?'Preview reply · only on this tab':'Write a reply… (Enter to send)'}
               rows={2}
               className="flex-1 px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-green-600/30 focus:border-green-600 outline-none resize-none text-sm transition-all"
             />
@@ -474,7 +494,7 @@ function PostCard({ post, index, onLike, onReplyAdded, loggedIn, toast }: PostCa
         <div className="flex items-center gap-4 pt-2 border-t border-gray-50">
           <button
             onClick={() => {
-              if (!loggedIn) { toast('Please login to like this post'); return; }
+              if (!loggedIn && !post.id.startsWith('thread-')) { toast('Please login to like this post'); return; }
               onLike(post.id);
             }}
             className={`flex items-center gap-1.5 text-sm font-medium transition-colors px-2 py-1 rounded-lg hover:bg-green-50 ${
@@ -545,11 +565,14 @@ export default function Community() {
     fetchPosts();
   }, [activeTab]);
 
+  const revision=useRef(0);
   const fetchPosts = async () => {
+    const seq=++revision.current;
     setLoading(true);
     try {
       const tag = activeTab !== 'all' ? activeTab : undefined;
-      const res = await getCommunityPosts(tag);
+      const res = loggedIn?await getCommunityPosts(tag):{posts:[]};
+      if(seq!==revision.current)return;
       // Load liked state from localStorage
       const likedSet = getLikedSet();
       setPosts((res.posts || []).map((p: CommunityPost) => ({
@@ -557,9 +580,16 @@ export default function Community() {
         likedByMe: likedSet.has(p.id),
       })));
     } catch {
-      setPosts([]);
+      if(seq===revision.current)setPosts([]);
     } finally {
-      setLoading(false);
+      if(seq===revision.current){
+        const liked=getLikedSet();
+        const examples=threads.map(([tag,question,content],i)=>{
+          const id='thread-'+i;
+          return {id,authorName:['Meena Bisht','Dev Singh','Ravi Joshi','Asha Devi','Kamal Rawat'][i]+' · Demo',authorId:id,question,content,tags:[tag],likes:3+i+Number(liked.has(id)),likedByMe:liked.has(id),replyCount:1+localReplies(id).length,createdAt:new Date(Date.now()-(i+1)*86400000).toISOString()};
+        }).filter(t=>activeTab==='all'||t.tags.includes(activeTab));
+        setPosts(prev=>[...prev,...examples]);setLoading(false);
+      }
     }
   };
 
@@ -576,7 +606,8 @@ export default function Community() {
   const handleLike = async (postId: string) => {
     const liked = getLikedSet();
     try {
-      const res = await likePost(postId);
+      const item=posts.find(p=>p.id===postId);
+      const res = postId.startsWith('thread-')&&item?{likes:item.likes+(liked.has(postId)?-1:1)}:await likePost(postId);
       const wasLiked = liked.has(postId);
       if (wasLiked) liked.delete(postId); else liked.add(postId);
       saveLiked(liked);

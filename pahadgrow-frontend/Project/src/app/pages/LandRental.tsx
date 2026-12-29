@@ -1,3 +1,14 @@
+const exampleLand:LandListing[]=[
+ ['Bhimtal','Nainital','2 acres',5000,'1625246333195-78d9c38ad449','Vegetables,Herbs','Two level plots with a shared access track and a water tank near the gate.'],
+ ['Ranikhet','Almora','5 acres',8000,'1523348837708-15d4a09cfac2','Millets,Potato','South-facing terraces with a footpath from the village road. Rain-fed plots.'],
+ ['Gauchar','Chamoli','1 acre',4000,'1500382017468-9049fed747ef','Rice,Wheat','Valley plot with seasonal irrigation and roadside loading space.'],
+ ['Doiwala','Dehradun','3 acres',7200,'1500937386664-56d1dfef3854','Rice,Vegetables','Flat fields with a pump connection and room for a small nursery.'],
+ ['Kausani','Bageshwar','1.5 acres',4500,'1464226184884-fa280b87c399','Herbs,Vegetables','Small beds near the village with a shared spring and handcart access.'],
+ ['Chamba','Tehri Garhwal','2 acres',5500,'1471193945509-9ad0617afabf','Wheat,Mustard','Open terraces along the upper road. Best suited to seasonal crops.']
+].map(([village,district,area,price,photo,crops,description],i)=>({
+ id:'field-'+i,ownerId:'demo-field-'+i,ownerName:'Sample listing',village:String(village),district:String(district),area:String(area),price:Number(price),priceUnit:'/month',
+ suitableFor:String(crops).split(','),description:String(description),water:i!==1&&i!==5,electricity:i%3===0,status:'available',image:'https://images.unsplash.com/photo-'+photo+'?w=760&fit=crop&auto=format'
+}));
 import { useState, useEffect, useRef } from 'react';
 import {
   MapPin, Search, Ruler, Droplet, Zap, Loader2, Phone,
@@ -86,34 +97,17 @@ export default function LandRental() {
   };
 
   // Debounced search
-  const searchTimer = useRef<ReturnType<typeof setTimeout>>();
-  const handleSearchChange = (val: string) => {
-    setSearch(val);
-    clearTimeout(searchTimer.current);
-    searchTimer.current = setTimeout(() => fetchLands(val, district), 400);
+  const handleSearchChange=setSearch;
+  const fetchLands=async()=>{
+    if(!loggedIn){setLoading(false);return}
+    try{const res=await getLandListings();setLands(res.lands||[])}
+    catch{showToast('Live listings unavailable. Showing examples.', 'info')}
+    finally{setLoading(false)}
   };
-
-  const fetchLands = async (s = search, d = district) => {
-    setLoading(true);
-    try {
-      const res = await getLandListings({
-        district: d && d !== '' ? d : undefined,
-        search: s || undefined,
-      });
-      setLands(res.lands);
-    } catch (e: any) {
-      showToast(e.message || 'Could not load listings', 'error');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchLands();
-  }, [district]);
-
-  // ─── Filtered display ──────────────────────────────────────────────────────
-  const displayed = lands.filter(l => {
+  useEffect(()=>{fetchLands()},[loggedIn]);
+  const displayed = [...lands,...exampleLand].filter(l => {
+    if(district && district!==l.district)return false;
+    if(![l.village,l.district,...(l.suitableFor||[])].join(' ').toLowerCase().includes(search.trim().toLowerCase()))return false;
     if (filterWater && !l.water) return false;
     if (filterElec && !l.electricity) return false;
     if (priceMax && l.price > Number(priceMax)) return false;
@@ -505,7 +499,7 @@ function LandCard({
           <span className={`px-2.5 py-1 text-xs font-bold rounded-full uppercase tracking-wide ${
             available ? 'bg-green-500 text-white' : 'bg-gray-600 text-gray-100'
           }`}>
-            {land.status}
+            {land.id.startsWith('field-')?'Demo':land.status}
           </span>
         </div>
 
@@ -586,11 +580,11 @@ function LandCard({
         {/* Footer */}
         <div className="flex items-center justify-between pt-3 border-t border-gray-100 mt-auto">
           <div>
-            <p className="text-xs text-gray-400">Land owner</p>
+            <p className="text-xs text-gray-400">{land.id.startsWith('field-')?'Preview':'Land owner'}</p>
             <p className="text-sm font-semibold text-gray-800">{land.ownerName}</p>
           </div>
 
-          {available && (
+          {land.id.startsWith('field-')?<details className="max-w-[60%] text-sm"><summary className="cursor-pointer text-green-700 font-semibold">View details</summary><p className="mt-2">{land.description} This example is not open for enquiries.</p></details>:available && (
             <div>
               {contactRevealed ? (
                 <div className="flex items-center gap-2 bg-green-50 border border-green-200 px-4 py-2 rounded-xl">
