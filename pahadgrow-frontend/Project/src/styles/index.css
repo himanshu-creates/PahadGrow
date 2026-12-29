@@ -10,3 +10,115 @@
 body {
   font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
+
+/* Compact navigation until the full set of links fits. */
+@media(max-width:1279px){
+  nav.sticky .desktop-links {display:none}
+  nav.sticky .mobile-nav {display:block}
+  nav.sticky .mobile-nav.border-t {max-height:calc(100dvh - 72px);overflow-y:auto;overscroll-behavior:contain}
+  nav.sticky > .container {padding-inline:16px}
+  nav.sticky button {min-height:44px}
+  nav.sticky img {width:36px;height:36px;object-fit:contain}
+  .grid > *, .flex > input, .flex > select {min-width:0}
+  .slick-prev {left:0}
+  .slick-next {right:0}
+  .slick-slider {min-width:0}
+  footer input {width:100%}
+}
+@media(max-width:1023px){
+  .container {max-width:100%}
+  .grid.md\:grid-cols-3.gap-8.max-w-6xl {grid-template-columns:1fr;max-width:32rem}
+}
+@media(max-width:767px){
+  html {scroll-padding-top:76px}
+  nav.sticky > .container > .flex {height:62px}
+  nav.sticky > .container > .flex > a {gap:6px}
+  nav.sticky .leading-tight span:first-child {font-size:18px}
+  nav.sticky .leading-tight span:last-child, nav.sticky .nav-signup {display:none}
+  nav.sticky .flex.items-center.gap-2 {gap:4px}
+  nav.sticky button {padding-inline:8px}
+  nav.sticky .mobile-nav.border-t a {min-height:44px}
+  .fixed.inset-0:has(> .max-w-2xl.rounded-3xl) {overflow-y:auto;align-items:safe center;padding:12px}
+  .fixed.inset-0 > .max-w-2xl.rounded-3xl {padding:20px;max-height:calc(100dvh - 24px);overflow:auto}
+  .fixed.inset-0 .rounded-3xl .w-20 {width:48px;height:48px;margin-bottom:12px}
+  .fixed.inset-0 .rounded-3xl .grid {gap:8px;margin-bottom:16px}
+  .fixed.inset-0 .rounded-3xl .grid button {padding:12px;text-align:left}
+  .fixed.inset-0 .rounded-3xl .text-5xl {font-size:28px}
+  .fixed.inset-0 .rounded-3xl .text-2xl {font-size:18px;line-height:1.3}
+  h1.text-4xl,h1.text-5xl,h1.text-3xl {font-size:clamp(25px,7vw,32px);line-height:1.2;letter-spacing:-.025em}
+  h2.text-4xl,h2.text-5xl,h2.text-3xl {font-size:25px;line-height:1.23;letter-spacing:-.02em}
+  p.text-lg,p.text-xl {font-size:15px;line-height:1.55}
+  input:not([type=checkbox],[type=radio],[type=range]),textarea,select {font-size:16px;max-width:100%}
+  .container.py-8,.container.py-12 {padding-block:22px}
+  section.py-20 {padding-block:36px}
+  section.py-12 {padding-block:22px}
+  section.h-\[90vh\] {height:auto;min-height:clamp(440px,65svh,580px);padding-block:40px}
+  section.h-\[90vh\] h1 {font-size:clamp(29px,8vw,38px);line-height:1.16;text-wrap:balance}
+  section.h-\[90vh\] .flex-wrap,section.py-20 .flex-wrap.justify-center {gap:12px}
+  section.h-\[90vh\] .flex-wrap > *,section.py-20 .flex-wrap.justify-center > * {
+    width:min(100%,320px);justify-content:center;padding:13px 12px;font-size:15px
+  }
+  section.py-12 .justify-between.mb-8 {gap:12px;align-items:start;margin-bottom:18px}
+  section.py-12 .justify-between.mb-8 h3 {font-size:21px;line-height:1.25}
+  section.py-12 .justify-between.mb-8 a {flex-shrink:0;max-width:110px;font-size:14px}
+  section .grid.md\:grid-cols-4 {grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+  section .grid.md\:grid-cols-4 .text-4xl {font-size:25px}
+  .container > .mb-8 {margin-bottom:18px}
+  .container .p-8,.container .p-6,main.p-6,.signup-card {padding:18px}
+  .container .shadow-lg,.container .shadow-md {box-shadow:0 3px 14px #1736230b}
+  .container .grid.gap-8:not(.max-w-6xl),.container .grid.gap-6 {gap:18px}
+  .container .h-96.object-cover {height:clamp(220px,68vw,320px)}
+  .container .flex.gap-2.text-sm.mb-6 {flex-wrap:wrap}
+  .container .flex.items-baseline {flex-wrap:wrap}
+  .container button.flex-1.px-6 {padding-inline:10px}
+  .container .overflow-x-auto {max-width:100%;scrollbar-width:none}
+  .container .overflow-x-auto button {min-height:42px}
+  .container .grid.lg\:grid-cols-3 {grid-template-columns:minmax(0,1fr)}
+  /* Search and shopping actions */
+  .container .market-filters {padding:12px;margin-bottom:16px;border-radius:16px}
+  .container .market-actions {display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center}
+  .market-actions > .relative {grid-column:1/-1}
+  .market-actions > :is(select,button) {font-size:13px;min-width:0;padding:6px;gap:4px;min-height:44px}
+  .market-categories,
+  section .flex-wrap.mt-6,.container .relative.mb-4 + .flex-wrap {
+    flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;gap:8px;margin-top:10px
+  }
+  .market-categories button,
+  section .flex-wrap.mt-6 button,.container .relative.mb-4 + .flex-wrap button {
+    flex:none;min-height:40px;padding-inline:14px;border-radius:30px;white-space:nowrap
+  }
+  .container a[href^="/product/"] button {min-height:44px;min-width:44px}
+  dialog[open] {width:calc(100% - 24px);max-height:90dvh;padding:16px}
+  dialog[open] button {min-height:40px}
+  footer .container {padding-inline:16px}
+  footer .grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 12px}
+  footer .grid > :first-child,footer .grid > :last-child {grid-column:1/-1}
+  footer .flex.gap-3:has(input) {flex-direction:column}
+  footer .flex.gap-3:has(input) > * {width:100%}
+}
+@media(max-width:374px){
+  nav.sticky > .container {padding-inline:10px}
+  nav.sticky .leading-tight span:first-child {font-size:16px}
+  nav.sticky img {width:29px;height:29px}
+  nav.sticky button {padding-inline:6px}
+  .market-actions > button svg {display:none}
+  .container .text-xl.font-bold {font-size:18px}
+}
+
+@media(max-width:767px){
+  .signup-card .role-btn {padding:10px 4px}
+  .signup-card .role-btn:not(.active) span {color:#bcdbc6}
+  .signup-card input::placeholder {color:#a2c4ad}
+  .page-bg:has(.signup-card) {padding-block:20px}
+  .relative.max-w-5xl.py-14 {padding-block:30px}
+  .container .flex.items-center.justify-between.pt-3 {gap:8px;flex-wrap:wrap}
+  .container a[href^="/product/"] .flex.items-center.text-xs {flex-wrap:wrap}
+  .container a[href^="/product/"] .flex.items-center.justify-between button {padding-inline:10px}
+  nav.sticky:has(a[title="Cart"]) .leading-tight {display:none}
+  nav.sticky:has(a[title="Cart"]) .w-48.absolute {position:fixed;top:60px;right:12px}
+  nav.sticky button.mobile-nav {width:44px;display:grid;place-items:center}
+  .container .grid .text-muted-foreground {overflow-wrap:anywhere}
+  .container > .bg-gradient-to-r.p-8 .flex-col {align-items:start;gap:14px}
+  .container > .bg-gradient-to-r.p-8 button {width:100%;justify-content:center}
+  .container .flex.flex-wrap > button {min-height:44px}
+}

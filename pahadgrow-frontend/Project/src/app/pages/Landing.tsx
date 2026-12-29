@@ -279,7 +279,7 @@ export default function Landing() {
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground" size={20} />
               <input
                 type="text"
-                placeholder="Search Uttarakhand villages, crops, products..."
+                placeholder="Search villages or products"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full pl-12 pr-4 py-4 bg-white border border-border rounded-2xl shadow-md focus:border-primary focus:outline-none text-lg transition-all"
@@ -506,7 +506,7 @@ export default function Landing() {
       </section>
 
       {/* Migration Awareness Section */}
-      <section className="py-20 bg-gradient-to-br from-primary/10 to-secondary/10">
+      <section className="overflow-hidden py-20 bg-gradient-to-br from-primary/10 to-secondary/10">
         <div className="container mx-auto px-4">
           <div className="grid md:grid-cols-2 gap-12 items-center">
             <motion.div

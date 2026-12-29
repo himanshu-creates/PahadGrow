@@ -30,6 +30,13 @@ export function Navbar({ isLoggedIn: _isLoggedInProp, userRole: _userRole }: Nav
     }
   }, [loggedIn, location.pathname]);
 
+  useEffect(() => {
+    if (!showMobileMenu) return;
+    const close = (e: KeyboardEvent) => { if (e.key === 'Escape') setShowMobileMenu(false) };
+    window.addEventListener('keydown',close);
+    return () => window.removeEventListener('keydown',close);
+  }, [showMobileMenu]);
+
   const navLinks = [
     { to: '/marketplace', label: t('nav.marketplace') },
     { to: '/knowledge', label: t('nav.knowledge') },
@@ -66,7 +73,7 @@ export function Navbar({ isLoggedIn: _isLoggedInProp, userRole: _userRole }: Nav
           </Link>
 
           {/* Desktop Navigation */}
-          <div className="hidden md:flex items-center gap-1 font-medium">
+          <div className="desktop-links hidden md:flex items-center gap-1 font-medium">
             {navLinks.map(link => (
               <Link
                 key={link.to}
@@ -92,7 +99,7 @@ export function Navbar({ isLoggedIn: _isLoggedInProp, userRole: _userRole }: Nav
                   {t('nav.login')}
                 </Link>
                 {/* ✅ FIX: /login → /signup */}
-                <Link to="/signup" className="bg-green-700 text-white px-4 py-2 rounded-lg hover:bg-green-800 transition-colors font-medium text-sm">
+                <Link to="/signup" className="nav-signup bg-green-700 text-white px-4 py-2 rounded-lg hover:bg-green-800 transition-colors font-medium text-sm">
                   {t('nav.signup')}
                 </Link>
               </>
@@ -173,8 +180,10 @@ export function Navbar({ isLoggedIn: _isLoggedInProp, userRole: _userRole }: Nav
 
             {/* Mobile Menu Toggle */}
             <button
-              onClick={() => setShowMobileMenu(!showMobileMenu)}
-              className="md:hidden p-2 text-gray-600 hover:text-green-700 hover:bg-green-50 rounded-lg transition-all"
+              aria-label={showMobileMenu ? 'Close menu' : 'Open menu'}
+              aria-expanded={showMobileMenu}
+              onClick={() => {setShowUserMenu(false);setShowMobileMenu(!showMobileMenu)}}
+              className="mobile-nav md:hidden p-2 text-gray-600 hover:text-green-700 hover:bg-green-50 rounded-lg transition-all"
             >
               {showMobileMenu ? <X size={22} /> : <Menu size={22} />}
             </button>
@@ -183,7 +192,7 @@ export function Navbar({ isLoggedIn: _isLoggedInProp, userRole: _userRole }: Nav
 
         {/* Mobile Menu */}
         {showMobileMenu && (
-          <div className="md:hidden border-t border-border py-4 space-y-1">
+          <div className="mobile-nav md:hidden border-t border-border py-4 space-y-1">
             {navLinks.map(link => (
               <Link
                 key={link.to}
