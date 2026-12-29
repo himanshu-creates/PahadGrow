@@ -20,8 +20,6 @@ body {
   nav.sticky button {min-height:44px}
   nav.sticky img {width:36px;height:36px;object-fit:contain}
   .grid > *, .flex > input, .flex > select {min-width:0}
-  .slick-prev {left:0}
-  .slick-next {right:0}
   .slick-slider {min-width:0}
   footer input {width:100%}
 }
@@ -122,3 +120,7 @@ body {
   .container > .bg-gradient-to-r.p-8 button {width:100%;justify-content:center}
   .container .flex.flex-wrap > button {min-height:44px}
 }
+
+/* Keep carousel arrows in their section at container breakpoints. */
+.slick-slider .slick-prev {left:0}
+.slick-slider .slick-next {right:0}
